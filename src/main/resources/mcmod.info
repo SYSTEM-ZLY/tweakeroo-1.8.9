@@ -1,0 +1,30 @@
+[
+  {
+    "modid": "malilib189",
+    "name": "MaLiLib 1.8.9 Rewrite",
+    "description": "Lightweight from-scratch MaLiLib replacement for the Tweakeroo 1.8.9 rewrite.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "",
+    "updateUrl": "",
+    "authorList": ["rewrite"],
+    "credits": "Original MaLiLib by masa (LGPL-3.0)",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  },
+  {
+    "modid": "tweakeroo189",
+    "name": "Tweakeroo 1.8.9 Rewrite",
+    "description": "Source-rewrite of Tweakeroo client tweaks for Minecraft 1.8.9.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "",
+    "updateUrl": "",
+    "authorList": ["rewrite"],
+    "credits": "Original Tweakeroo by masa (LGPL-3.0)",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": ["malilib189"]
+  }
+]

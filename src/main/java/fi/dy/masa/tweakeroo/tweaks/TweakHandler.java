@@ -1,0 +1,439 @@
+package fi.dy.masa.tweakeroo.tweaks;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.client.C09PacketHeldItemChange;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.util.BlockPos;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.InputEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.lwjgl.input.Keyboard;
+import fi.dy.masa.malilib.config.ConfigBoolean;
+import fi.dy.masa.malilib.config.ConfigManager;
+import fi.dy.masa.malilib.gui.ConfigGui;
+import fi.dy.masa.malilib.util.InfoUtils;
+import fi.dy.masa.tweakeroo.config.Configs;
+import fi.dy.masa.tweakeroo.config.FeatureToggle;
+import fi.dy.masa.tweakeroo.config.Hotkeys;
+
+/**
+ * All client-side tweaks, implemented with Forge events only (no Mixin / ASM).
+ * Registered on both the Forge and the FML event buses.
+ */
+public class TweakHandler
+{
+    private static float savedGamma = -1.0F;
+    private static float savedFov = -1.0F;
+    private static float savedFlySpeed = -1.0F;
+
+    // These two Minecraft fields are private in 1.8.9. Both the MCP name
+    // (dev workspace) and the SRG name (after reobf / at runtime) are tried,
+    // because reobfuscation does not rewrite reflection strings.
+    private static final Field FIELD_RIGHT_CLICK_DELAY = findField(
+            "rightClickDelayTimer", "field_71467_ac");
+    private static final Field FIELD_LEFT_CLICK_COUNTER = findField(
+            "leftClickCounter", "field_71429_W");
+
+    private static Field findField(String... names)
+    {
+        for (String name : names)
+        {
+            try
+            {
+                Field field = Minecraft.class.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            }
+            catch (Exception ignored) {}
+        }
+        return null;
+    }
+
+    private static void setIntField(Object target, Field field, int value)
+    {
+        if (field == null) return;
+        try { field.setInt(target, value); }
+        catch (Exception ignored) {}
+    }
+
+    private int tickCounter = 0;
+    private int placementCount = 0;
+    private int placementAnchorY = Integer.MIN_VALUE;
+    private final Set<Integer> warnedPotions = new HashSet<Integer>();
+
+    @SubscribeEvent
+    public void onClientTick(TickEvent.ClientTickEvent event)
+    {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null) return;
+
+        // Leaving a world: GameSettings are global, so restore what we
+        // overrode. The free camera belongs to the old WorldClient and must
+        // be dropped, otherwise it becomes the view entity in the next world.
+        if (mc.thePlayer == null || mc.theWorld == null)
+        {
+            this.restoreOnWorldExit(mc);
+            return;
+        }
+
+        if (event.phase == TickEvent.Phase.START)
+        {
+            FakeSneaking.onClientTickStart(mc);
+            return;
+        }
+
+        this.tickCounter++;
+        this.applyGammaOverride(mc);
+        this.applyZoom(mc);
+        this.applyFastClicks(mc);
+        this.applyHandRestock(mc);
+        this.applyHotbarCycle(mc);
+        this.applyFakeSneaking(mc);
+        this.applyDurabilitySwap(mc);
+        this.applyPotionWarning(mc);
+        this.applyFlySpeed(mc);
+        this.resetPlacementCounter(mc);
+        FreeCamera.onClientTick(mc);
+
+        // The toggle can also be switched from the config GUI, so keep the
+        // free-camera state in sync with it here as well.
+        if (FeatureToggle.TWEAK_FREE_CAMERA.isEnabled() != FreeCamera.isActive())
+        {
+            FreeCamera.setEnabled(mc, FeatureToggle.TWEAK_FREE_CAMERA.isEnabled());
+        }
+    }
+
+    private void restoreOnWorldExit(Minecraft mc)
+    {
+        if (savedGamma >= 0.0F)
+        {
+            mc.gameSettings.gammaSetting = savedGamma;
+            savedGamma = -1.0F;
+        }
+        if (savedFov >= 0.0F)
+        {
+            mc.gameSettings.fovSetting = savedFov;
+            savedFov = -1.0F;
+        }
+        // PlayerCapabilities belongs to the player entity, which is gone.
+        savedFlySpeed = -1.0F;
+        if (FreeCamera.isActive()) FreeCamera.disable();
+    }
+
+    private void applyGammaOverride(Minecraft mc)
+    {
+        GameSettings gs = mc.gameSettings;
+        if (FeatureToggle.TWEAK_GAMMA_OVERRIDE.isEnabled())
+        {
+            if (savedGamma < 0.0F) savedGamma = gs.gammaSetting;
+            gs.gammaSetting = Configs.GAMMA_VALUE.getIntegerValue() / 10.0F;
+        }
+        else if (savedGamma >= 0.0F)
+        {
+            gs.gammaSetting = savedGamma;
+            savedGamma = -1.0F;
+        }
+    }
+
+    private void applyZoom(Minecraft mc)
+    {
+        int key = Hotkeys.ZOOM.getKeyCode();
+        boolean down = key != 0 && Keyboard.isKeyDown(key) && mc.currentScreen == null;
+        if (FeatureToggle.TWEAK_ZOOM.isEnabled() && down)
+        {
+            if (savedFov < 0.0F) savedFov = mc.gameSettings.fovSetting;
+            mc.gameSettings.fovSetting = Configs.ZOOM_FOV.getIntegerValue();
+        }
+        else if (savedFov >= 0.0F)
+        {
+            mc.gameSettings.fovSetting = savedFov;
+            savedFov = -1.0F;
+        }
+    }
+
+    private void applyFastClicks(Minecraft mc)
+    {
+        if (FeatureToggle.TWEAK_FAST_RIGHT_CLICK.isEnabled()) setIntField(mc, FIELD_RIGHT_CLICK_DELAY, 0);
+        if (FeatureToggle.TWEAK_FAST_LEFT_CLICK.isEnabled()) setIntField(mc, FIELD_LEFT_CLICK_COUNTER, 0);
+    }
+
+    /*
+     * NOTE on inventory tweaks (hand restock / durability swap / hotbar swap):
+     * these edit the CLIENT inventory only. On a remote server the server
+     * keeps its own inventory and will win on the next container sync. They
+     * behave as visual/convenience helpers there; use them in single player
+     * or on a LAN world for the full effect. Sending C0EPacketClickWindow to
+     * fake a shift-click would be needed for true server-side sync, which is
+     * deliberately not done here because an incorrect window click can
+     * duplicate or destroy items.
+     */
+    private void applyHandRestock(Minecraft mc)
+    {
+        if (!FeatureToggle.TWEAK_HAND_RESTOCK.isEnabled()) return;
+        InventoryPlayer inv = mc.thePlayer.inventory;
+        ItemStack current = inv.getCurrentItem();
+
+        if (current == null)
+        {
+            for (int i = 9; i < 36; i++)
+            {
+                ItemStack stack = inv.getStackInSlot(i);
+                if (stack != null)
+                {
+                    inv.setInventorySlotContents(inv.currentItem, stack);
+                    inv.setInventorySlotContents(i, null);
+                    break;
+                }
+            }
+        }
+        else if (current.stackSize <= 1 && current.isStackable())
+        {
+            for (int i = 9; i < 36; i++)
+            {
+                ItemStack stack = inv.getStackInSlot(i);
+                if (stack != null && stack != current && stack.stackSize > 1
+                        && stack.getItem() == current.getItem()
+                        && stack.getItemDamage() == current.getItemDamage())
+                {
+                    inv.setInventorySlotContents(inv.currentItem, stack);
+                    inv.setInventorySlotContents(i, current);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void applyHotbarCycle(Minecraft mc)
+    {
+        if (!FeatureToggle.TWEAK_HOTBAR_SLOT_CYCLE.isEnabled()) return;
+        int interval = Configs.HOTBAR_CYCLE_INTERVAL.getIntegerValue();
+        int max = Configs.HOTBAR_CYCLE_MAX.getIntegerValue();
+        if (this.tickCounter % interval == 0)
+        {
+            InventoryPlayer inv = mc.thePlayer.inventory;
+            inv.currentItem = (inv.currentItem + 1) % max;
+            // 1.8.9 does not sync currentItem when a mod changes it directly;
+            // PlayerControllerMP.syncCurrentPlayItem() is private, so send the
+            // held-item-change packet ourselves to keep the server in sync.
+            if (mc.getNetHandler() != null)
+            {
+                mc.getNetHandler().addToSendQueue(new C09PacketHeldItemChange(inv.currentItem));
+            }
+        }
+    }
+
+    private void applyFakeSneaking(Minecraft mc)
+    {
+        FakeSneaking.onClientTick(mc);
+    }
+
+    private void applyDurabilitySwap(Minecraft mc)
+    {
+        if (!FeatureToggle.TWEAK_DURABILITY_SWAP.isEnabled()) return;
+        InventoryPlayer inv = mc.thePlayer.inventory;
+        ItemStack current = inv.getCurrentItem();
+        if (current == null || !current.isItemStackDamageable()) return;
+
+        int remaining = current.getMaxDamage() - current.getItemDamage();
+        if (remaining > Configs.DURABILITY_THRESHOLD.getIntegerValue()) return;
+
+        for (int i = 0; i < 36; i++)
+        {
+            ItemStack stack = inv.getStackInSlot(i);
+            if (stack == null || stack == current || stack.getItem() != current.getItem()) continue;
+            if ((stack.getMaxDamage() - stack.getItemDamage()) > remaining)
+            {
+                inv.setInventorySlotContents(inv.currentItem, stack);
+                inv.setInventorySlotContents(i, current);
+                break;
+            }
+        }
+    }
+
+    private void applyPotionWarning(Minecraft mc)
+    {
+        if (!FeatureToggle.TWEAK_POTION_WARNING.isEnabled()) return;
+        List<PotionEffect> effects = new ArrayList<PotionEffect>(mc.thePlayer.getActivePotionEffects());
+        Set<Integer> activeIds = new HashSet<Integer>();
+
+        for (PotionEffect effect : effects)
+        {
+            int id = effect.getPotionID();
+            activeIds.add(id);
+            if (effect.getDuration() <= 200 && !this.warnedPotions.contains(id))
+            {
+                InfoUtils.printMessage("药水效果 (ID " + id + ") 将在 10 秒内结束");
+                this.warnedPotions.add(id);
+            }
+            else if (effect.getDuration() > 240)
+            {
+                this.warnedPotions.remove(id);
+            }
+        }
+        // Effects that expired must be forgotten, or the next potion of the
+        // same type would never warn again.
+        this.warnedPotions.retainAll(activeIds);
+    }
+
+    private void applyFlySpeed(Minecraft mc)
+    {
+        if (FeatureToggle.TWEAK_FLY_SPEED.isEnabled())
+        {
+            if (savedFlySpeed < 0.0F) savedFlySpeed = mc.thePlayer.capabilities.getFlySpeed();
+            if (mc.thePlayer.capabilities.isFlying)
+            {
+                mc.thePlayer.capabilities.setFlySpeed(Configs.FLY_SPEED.getIntegerValue() * 0.05F);
+            }
+        }
+        else if (savedFlySpeed >= 0.0F)
+        {
+            mc.thePlayer.capabilities.setFlySpeed(savedFlySpeed);
+            savedFlySpeed = -1.0F;
+        }
+    }
+
+    private void resetPlacementCounter(Minecraft mc)
+    {
+        if (!mc.gameSettings.keyBindUseItem.isKeyDown())
+        {
+            this.placementCount = 0;
+            this.placementAnchorY = Integer.MIN_VALUE;
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerInteract(PlayerInteractEvent event)
+    {
+        if (event.action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return;
+        if (event.entityPlayer == null || !event.entityPlayer.worldObj.isRemote) return;
+
+        if (FeatureToggle.TWEAK_PLACEMENT_LIMIT.isEnabled())
+        {
+            int limit = Configs.PLACEMENT_LIMIT.getIntegerValue();
+            if (this.placementCount >= limit)
+            {
+                event.setCanceled(true);
+                return;
+            }
+            this.placementCount++;
+        }
+
+        if (FeatureToggle.TWEAK_PLACEMENT_RESTRICTION.isEnabled() && event.pos != null)
+        {
+            if (this.placementAnchorY == Integer.MIN_VALUE) this.placementAnchorY = event.pos.getY();
+            else if (event.pos.getY() != this.placementAnchorY) event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public void onRenderOverlay(RenderGameOverlayEvent.Post event)
+    {
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        if (!FeatureToggle.TWEAK_SHOW_COORDS.isEnabled()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.thePlayer == null) return;
+
+        String text = String.format("XYZ: %.1f / %.1f / %.1f   Yaw: %.1f  Pitch: %.1f",
+                mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ,
+                mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch);
+        mc.fontRendererObj.drawStringWithShadow(text, 4, 4, 0xFFFFFF);
+    }
+
+    @SubscribeEvent
+    public void onKeyInput(InputEvent.KeyInputEvent event)
+    {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || mc.currentScreen != null) return;
+        if (!Keyboard.getEventKeyState()) return;
+        int code = Keyboard.getEventKey();
+
+        // Config screen works from the main menu too.
+        if (Keyboard.isKeyDown(Keyboard.KEY_X) && Keyboard.isKeyDown(Keyboard.KEY_C))
+        {
+            this.openConfigGui(mc);
+            return;
+        }
+        int configKey = Hotkeys.OPEN_CONFIG_GUI.getKeyCode();
+        if (code != 0 && code == configKey) { this.openConfigGui(mc); return; }
+
+        // Everything below needs a player in a world.
+        if (mc.thePlayer == null || mc.theWorld == null) return;
+
+        int snapKey = Hotkeys.SNAP_AIM.getKeyCode();
+        if (code != 0 && code == snapKey)
+        {
+            EntityPlayerSP player = mc.thePlayer;
+            float yawStep = Configs.SNAP_AIM_YAW_STEP.getIntegerValue();
+            float pitchStep = Configs.SNAP_AIM_PITCH_STEP.getIntegerValue();
+            player.rotationYaw = Math.round(player.rotationYaw / yawStep) * yawStep;
+            player.rotationPitch = Math.round(player.rotationPitch / pitchStep) * pitchStep;
+            return;
+        }
+
+        int swapKey = Hotkeys.HOTBAR_SWAP.getKeyCode();
+        if (code != 0 && code == swapKey) { this.swapHotbar(mc); return; }
+
+        int camKey = Hotkeys.FREE_CAMERA_TOGGLE.getKeyCode();
+        if (code != 0 && code == camKey)
+        {
+            FeatureToggle.TWEAK_FREE_CAMERA.setEnabled(!FeatureToggle.TWEAK_FREE_CAMERA.isEnabled());
+            FreeCamera.setEnabled(mc, FeatureToggle.TWEAK_FREE_CAMERA.isEnabled());
+            InfoUtils.printMessage("灵魂出窍: " + (FreeCamera.isActive() ? "ON" : "OFF"));
+            return;
+        }
+
+        for (FeatureToggle toggle : FeatureToggle.values())
+        {
+            int key = toggle.getKeybind().getKeyCode();
+            if (key != 0 && key == code)
+            {
+                toggle.getConfig().toggle();
+                InfoUtils.printMessage(toggle.getDisplayName() + ": " + (toggle.isEnabled() ? "ON" : "OFF"));
+                ConfigManager.save();
+                if (toggle == FeatureToggle.TWEAK_FREE_CAMERA)
+                {
+                    FreeCamera.setEnabled(mc, toggle.isEnabled());
+                }
+                return;
+            }
+        }
+    }
+
+    private void openConfigGui(Minecraft mc)
+    {
+        mc.displayGuiScreen(new ConfigGui(null, new ConfigGui.HotkeyProvider()
+        {
+            @Override
+            public KeyBinding getHotkey(ConfigBoolean config)
+            {
+                return FeatureToggle.getHotkey(config);
+            }
+        }));
+    }
+
+    private void swapHotbar(Minecraft mc)
+    {
+        InventoryPlayer inv = mc.thePlayer.inventory;
+        for (int hotbar = 0; hotbar < 9; hotbar++)
+        {
+            // Swap the hotbar row with the bottom row of the main inventory.
+            ItemStack a = inv.getStackInSlot(hotbar);
+            ItemStack b = inv.getStackInSlot(27 + hotbar);
+            inv.setInventorySlotContents(hotbar, b);
+            inv.setInventorySlotContents(27 + hotbar, a);
+        }
+        InfoUtils.printMessage("已交换热键栏与背包底行");
+    }
+}
