@@ -88,11 +88,7 @@ public class TweakHandler
             return;
         }
 
-        if (event.phase == TickEvent.Phase.START)
-        {
-            FakeSneaking.onClientTickStart(mc);
-            return;
-        }
+        if (event.phase != TickEvent.Phase.END) return;
 
         this.tickCounter++;
         this.applyGammaOverride(mc);
