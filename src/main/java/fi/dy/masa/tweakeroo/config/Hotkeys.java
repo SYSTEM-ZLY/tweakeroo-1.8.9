@@ -8,7 +8,7 @@ import fi.dy.masa.malilib.hotkeys.KeybindManager;
 public final class Hotkeys
 {
     public static final KeyBinding OPEN_CONFIG_GUI = KeybindManager.create(
-            "openConfigGui", "打开配置界面 (或 X+C)", Keyboard.KEY_F7, "Tweakeroo 1.8.9");
+            "openConfigGui", "打开配置界面 (右Shift / X+C / F7)", Keyboard.KEY_RSHIFT, "Tweakeroo 1.8.9");
     public static final KeyBinding ZOOM = KeybindManager.create(
             "zoom", "按住缩放", Keyboard.KEY_Z, "Tweakeroo 1.8.9");
     public static final KeyBinding SNAP_AIM = KeybindManager.create(

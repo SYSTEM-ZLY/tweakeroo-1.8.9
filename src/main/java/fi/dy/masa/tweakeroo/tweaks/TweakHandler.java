@@ -355,14 +355,20 @@ public class TweakHandler
         if (!Keyboard.getEventKeyState()) return;
         int code = Keyboard.getEventKey();
 
-        // Config screen works from the main menu too.
-        if (Keyboard.isKeyDown(Keyboard.KEY_X) && Keyboard.isKeyDown(Keyboard.KEY_C))
+        // Config screen works from the main menu too. Right Shift is a fixed
+        // alias (so it works even with an older cfg that saved F7), F7 is
+        // kept for backwards compatibility, X+C mimics the original mod.
+        int configKey = Hotkeys.OPEN_CONFIG_GUI.getKeyCode();
+        boolean open = Keyboard.isKeyDown(Keyboard.KEY_X) && Keyboard.isKeyDown(Keyboard.KEY_C);
+        if (code != 0 && (code == configKey || code == Keyboard.KEY_RSHIFT || code == Keyboard.KEY_F7))
+        {
+            open = true;
+        }
+        if (open)
         {
             this.openConfigGui(mc);
             return;
         }
-        int configKey = Hotkeys.OPEN_CONFIG_GUI.getKeyCode();
-        if (code != 0 && code == configKey) { this.openConfigGui(mc); return; }
 
         // Everything below needs a player in a world.
         if (mc.thePlayer == null || mc.theWorld == null) return;
