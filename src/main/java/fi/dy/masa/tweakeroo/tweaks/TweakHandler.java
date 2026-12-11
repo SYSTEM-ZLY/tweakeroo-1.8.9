@@ -376,16 +376,23 @@ public class TweakHandler
         int snapKey = Hotkeys.SNAP_AIM.getKeyCode();
         if (code != 0 && code == snapKey)
         {
-            EntityPlayerSP player = mc.thePlayer;
-            float yawStep = Configs.SNAP_AIM_YAW_STEP.getIntegerValue();
-            float pitchStep = Configs.SNAP_AIM_PITCH_STEP.getIntegerValue();
-            player.rotationYaw = Math.round(player.rotationYaw / yawStep) * yawStep;
-            player.rotationPitch = Math.round(player.rotationPitch / pitchStep) * pitchStep;
+            if (FeatureToggle.TWEAK_SNAP_AIM.isEnabled())
+            {
+                EntityPlayerSP player = mc.thePlayer;
+                float yawStep = Configs.SNAP_AIM_YAW_STEP.getIntegerValue();
+                float pitchStep = Configs.SNAP_AIM_PITCH_STEP.getIntegerValue();
+                player.rotationYaw = Math.round(player.rotationYaw / yawStep) * yawStep;
+                player.rotationPitch = Math.round(player.rotationPitch / pitchStep) * pitchStep;
+            }
             return;
         }
 
         int swapKey = Hotkeys.HOTBAR_SWAP.getKeyCode();
-        if (code != 0 && code == swapKey) { this.swapHotbar(mc); return; }
+        if (code != 0 && code == swapKey)
+        {
+            if (FeatureToggle.TWEAK_HOTBAR_SWAP.isEnabled()) this.swapHotbar(mc);
+            return;
+        }
 
         int camKey = Hotkeys.FREE_CAMERA_TOGGLE.getKeyCode();
         if (code != 0 && code == camKey)
