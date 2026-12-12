@@ -11,8 +11,12 @@ import fi.dy.masa.malilib.config.ConfigManager;
 
 /**
  * Lightweight replacement for MaLiLib's config screen.
- * Toggles and hotkeys on the left, numeric options on the right - the two
- * columns are laid out so they never overlap at normal GUI scales.
+ *
+ * Layout is fully adaptive: at large GUI widths toggles/hotkeys and numeric
+ * options sit side by side, at small widths they are shown on separate pages.
+ * Row counts depend on the available height, and every label is trimmed to
+ * the width it has available. This avoids off-screen buttons, overlapping
+ * columns and clipped text at large GUI scales / small windows.
  */
 public class ConfigGui extends GuiScreen
 {
@@ -21,15 +25,16 @@ public class ConfigGui extends GuiScreen
         KeyBinding getHotkey(ConfigBoolean config);
     }
 
-    private static final int PER_PAGE = 9;
-    private static final int NUM_PER_PAGE = 6;
     private static final int TOGGLE_W = 190;
     private static final int HOTKEY_W = 76;
+    private static final int ROW_H = 22;
+    private static final int NUM_ROW_H = 32;
+    private static final int TOP = 42;
 
     private final GuiScreen parent;
     private final HotkeyProvider hotkeys;
     private int page = 0;
-    private int bindingIndex = -1;
+    private int bindingIndex = -1;   // absolute index into ConfigManager.getBooleans()
 
     public ConfigGui(GuiScreen parent, HotkeyProvider hotkeys)
     {
@@ -37,53 +42,93 @@ public class ConfigGui extends GuiScreen
         this.hotkeys = hotkeys;
     }
 
-    private int leftCol() { return this.width / 2 - 310; }
-    private int rightCol() { return this.width / 2 + 10; }
-    private int rowTop() { return 42; }
-
+    private boolean twoColumns() { return this.width >= 700; }
+    private int toggleRows() { return Math.max(1, Math.min(9, (this.height - 120) / ROW_H)); }
+    private int numberRows() { return Math.max(1, Math.min(6, (this.height - 120) / NUM_ROW_H)); }
+    private int togglePages()
+    {
+        return Math.max(1, (ConfigManager.getBooleans().size() + toggleRows() - 1) / toggleRows());
+    }
+    private int numberPages()
+    {
+        return Math.max(1, (ConfigManager.getIntegers().size() + numberRows() - 1) / numberRows());
+    }
     private int getPageCount()
     {
-        int p1 = (ConfigManager.getBooleans().size() + PER_PAGE - 1) / PER_PAGE;
-        int p2 = (ConfigManager.getIntegers().size() + NUM_PER_PAGE - 1) / NUM_PER_PAGE;
-        return Math.max(1, Math.max(p1, p2));
+        return twoColumns() ? Math.max(togglePages(), numberPages()) : togglePages() + numberPages();
+    }
+
+    /** First toggle shown on this page (absolute index). */
+    private int toggleStart() { return this.page * toggleRows(); }
+    /** First numeric option shown on this page, or -1 if this page has none. */
+    private int numberStart()
+    {
+        int p = twoColumns() ? this.page : this.page - togglePages();
+        return p < 0 ? -1 : p * numberRows();
+    }
+
+    private int leftCol()
+    {
+        if (twoColumns()) return Math.max(8, this.width / 2 - 310);
+        return Math.max(8, (this.width - (TOGGLE_W + 4 + HOTKEY_W)) / 2);
+    }
+    private int rightCol()
+    {
+        int max = Math.max(8, this.width - 220);
+        return twoColumns() ? Math.min(max, this.width / 2 + 10) : Math.min(max, this.leftCol());
+    }
+
+    private String trim(String text, int maxWidth)
+    {
+        return this.fontRendererObj.trimStringToWidth(text, maxWidth);
     }
 
     @Override
     public void initGui()
     {
+        this.page = Math.max(0, Math.min(this.page, this.getPageCount() - 1));
         this.buttonList.clear();
         int left = this.leftCol();
         int right = this.rightCol();
-        int top = this.rowTop();
+        int tStart = this.toggleStart();
+        int nStart = this.numberStart();
 
         List<ConfigBoolean> toggles = ConfigManager.getBooleans();
-        for (int i = 0; i < PER_PAGE; i++)
+        for (int i = 0; i < toggleRows(); i++)
         {
-            int index = this.page * PER_PAGE + i;
+            int index = tStart + i;
             if (index >= toggles.size()) break;
             ConfigBoolean c = toggles.get(index);
-            int y = top + i * 22;
+            int y = TOP + i * ROW_H;
             String label = c.getDisplayName() + ": " + (c.getBooleanValue() ? "\u00a7aON" : "\u00a7cOFF");
-            this.buttonList.add(new GuiButton(100 + i, left, y, TOGGLE_W, 20, label));
+            this.buttonList.add(new GuiButton(100 + i, left, y, TOGGLE_W, 20, this.trim(label, TOGGLE_W - 8)));
 
             KeyBinding kb = this.hotkeys.getHotkey(c);
             String keyName = (kb == null || kb.getKeyCode() == 0) ? "-" : Keyboard.getKeyName(kb.getKeyCode());
-            this.buttonList.add(new GuiButton(300 + i, left + TOGGLE_W + 4, y, HOTKEY_W, 20, keyName));
+            this.buttonList.add(new GuiButton(300 + i, left + TOGGLE_W + 4, y, HOTKEY_W, 20,
+                    this.trim(keyName, HOTKEY_W - 8)));
         }
 
-        List<ConfigInteger> numbers = ConfigManager.getIntegers();
-        for (int i = 0; i < NUM_PER_PAGE; i++)
+        if (nStart >= 0)
         {
-            int index = this.page * NUM_PER_PAGE + i;
-            if (index >= numbers.size()) break;
-            int y = top + i * 32;
-            this.buttonList.add(new GuiButton(500 + i, right + 130, y, 20, 20, "-"));
-            this.buttonList.add(new GuiButton(700 + i, right + 190, y, 20, 20, "+"));
+            List<ConfigInteger> numbers = ConfigManager.getIntegers();
+            for (int i = 0; i < numberRows(); i++)
+            {
+                int index = nStart + i;
+                if (index >= numbers.size()) break;
+                int y = TOP + i * NUM_ROW_H;
+                this.buttonList.add(new GuiButton(500 + i, right + 130, y, 20, 20, "-"));
+                this.buttonList.add(new GuiButton(700 + i, right + 190, y, 20, 20, "+"));
+            }
         }
 
-        this.buttonList.add(new GuiButton(900, this.width / 2 - 155, this.height - 28, 70, 20, "< 上一页"));
-        this.buttonList.add(new GuiButton(901, this.width / 2 - 78, this.height - 28, 70, 20, "下一页 >"));
-        this.buttonList.add(new GuiButton(902, this.width / 2 + 85, this.height - 28, 70, 20, "完成"));
+        int bw = Math.max(40, Math.min(70, (this.width - 32) / 3 - 6));
+        int gap = 6;
+        int start = Math.max(4, (this.width - (bw * 3 + gap * 2)) / 2);
+        int bottomY = this.height - 28;
+        this.buttonList.add(new GuiButton(900, start, bottomY, bw, 20, this.trim("< 上一页", bw - 8)));
+        this.buttonList.add(new GuiButton(901, start + bw + gap, bottomY, bw, 20, this.trim("下一页 >", bw - 8)));
+        this.buttonList.add(new GuiButton(902, start + 2 * (bw + gap), bottomY, bw, 20, this.trim("完成", bw - 8)));
     }
 
     @Override
@@ -91,34 +136,40 @@ public class ConfigGui extends GuiScreen
     {
         this.drawDefaultBackground();
         this.drawCenteredString(this.fontRendererObj,
-                "Tweakeroo 1.8.9 - 配置 (" + (this.page + 1) + "/" + this.getPageCount() + ")",
+                this.trim("Tweakeroo 1.8.9 - 配置 (" + (this.page + 1) + "/" + this.getPageCount() + ")",
+                        this.width - 16),
                 this.width / 2, 16, 0xFFFFFF);
         super.drawScreen(mouseX, mouseY, partialTicks);
 
-        List<ConfigInteger> numbers = ConfigManager.getIntegers();
-        int right = this.rightCol();
-        for (int i = 0; i < NUM_PER_PAGE; i++)
+        int nStart = this.numberStart();
+        if (nStart >= 0)
         {
-            int index = this.page * NUM_PER_PAGE + i;
-            if (index >= numbers.size()) break;
-            ConfigInteger c = numbers.get(index);
-            int y = this.rowTop() + i * 32;
-            this.fontRendererObj.drawStringWithShadow(c.getDisplayName(), right, y + 6, 0xCCCCCC);
-            this.fontRendererObj.drawStringWithShadow(Integer.toString(c.getIntegerValue()),
-                    right + 156, y + 6, 0xFFFFFF);
+            List<ConfigInteger> numbers = ConfigManager.getIntegers();
+            int right = this.rightCol();
+            for (int i = 0; i < numberRows(); i++)
+            {
+                int index = nStart + i;
+                if (index >= numbers.size()) break;
+                ConfigInteger c = numbers.get(index);
+                int y = TOP + i * NUM_ROW_H;
+                this.fontRendererObj.drawStringWithShadow(this.trim(c.getDisplayName(), 120), right, y + 6, 0xCCCCCC);
+                this.fontRendererObj.drawStringWithShadow(Integer.toString(c.getIntegerValue()),
+                        right + 156, y + 6, 0xFFFFFF);
+            }
         }
 
+        int infoY = this.height - 50;
         if (this.bindingIndex >= 0)
         {
             this.fontRendererObj.drawStringWithShadow(
-                    "\u00a7e请按下要绑定的按键 (ESC 清除绑定)", 8, this.height - 50, 0xFFFF55);
+                    this.trim("\u00a7e请按下要绑定的按键 (ESC 清除绑定)", this.width - 16), 8, infoY, 0xFFFF55);
         }
         else
         {
             String comment = this.getHoveredComment(mouseX, mouseY);
             if (comment != null)
             {
-                this.fontRendererObj.drawStringWithShadow(comment, 8, this.height - 50, 0xAAAAAA);
+                this.fontRendererObj.drawStringWithShadow(this.trim(comment, this.width - 16), 8, infoY, 0xAAAAAA);
             }
         }
     }
@@ -136,15 +187,15 @@ public class ConfigGui extends GuiScreen
             int id = button.id;
             if (id >= 100 && id < 400)
             {
-                int i = (id >= 300) ? id - 300 : id - 100;
-                int index = this.page * PER_PAGE + i;
+                int index = toggleStart() + (id >= 300 ? id - 300 : id - 100);
                 List<ConfigBoolean> list = ConfigManager.getBooleans();
                 if (index < list.size()) return list.get(index).getComment();
             }
             else if ((id >= 500 && id < 600) || (id >= 700 && id < 800))
             {
-                int i = (id >= 700) ? id - 700 : id - 500;
-                int index = this.page * NUM_PER_PAGE + i;
+                int start = numberStart();
+                if (start < 0) continue;
+                int index = start + (id >= 700 ? id - 700 : id - 500);
                 List<ConfigInteger> list = ConfigManager.getIntegers();
                 if (index < list.size()) return list.get(index).getComment();
             }
@@ -160,26 +211,30 @@ public class ConfigGui extends GuiScreen
 
         if (button.id >= 100 && button.id < 200)
         {
-            int index = this.page * PER_PAGE + (button.id - 100);
+            int index = toggleStart() + (button.id - 100);
             List<ConfigBoolean> toggles = ConfigManager.getBooleans();
             if (index < toggles.size()) toggles.get(index).toggle();
         }
         else if (button.id >= 300 && button.id < 400)
         {
-            int index = this.page * PER_PAGE + (button.id - 300);
+            int index = toggleStart() + (button.id - 300);
             if (index < ConfigManager.getBooleans().size()) this.bindingIndex = index;
         }
-        else if (button.id >= 500 && button.id < 600)
+        else if ((button.id >= 500 && button.id < 600) || (button.id >= 700 && button.id < 800))
         {
-            int index = this.page * NUM_PER_PAGE + (button.id - 500);
-            List<ConfigInteger> numbers = ConfigManager.getIntegers();
-            if (index < numbers.size()) numbers.get(index).setIntegerValue(numbers.get(index).getIntegerValue() - step(numbers.get(index)));
-        }
-        else if (button.id >= 700 && button.id < 800)
-        {
-            int index = this.page * NUM_PER_PAGE + (button.id - 700);
-            List<ConfigInteger> numbers = ConfigManager.getIntegers();
-            if (index < numbers.size()) numbers.get(index).setIntegerValue(numbers.get(index).getIntegerValue() + step(numbers.get(index)));
+            int start = numberStart();
+            if (start >= 0)
+            {
+                int i = button.id >= 700 ? button.id - 700 : button.id - 500;
+                int index = start + i;
+                List<ConfigInteger> numbers = ConfigManager.getIntegers();
+                if (index < numbers.size())
+                {
+                    int delta = step(numbers.get(index));
+                    if (button.id >= 500 && button.id < 600) delta = -delta;
+                    numbers.get(index).setIntegerValue(numbers.get(index).getIntegerValue() + delta);
+                }
+            }
         }
         else if (button.id == 900)
         {
