@@ -71,6 +71,7 @@ public class TweakHandler
     private int tickCounter = 0;
     private int placementCount = 0;
     private int placementAnchorY = Integer.MIN_VALUE;
+    private boolean hadItemLastTick = false;
     private final Set<Integer> warnedPotions = new HashSet<Integer>();
 
     @SubscribeEvent
@@ -91,6 +92,7 @@ public class TweakHandler
         if (event.phase != TickEvent.Phase.END) return;
 
         this.tickCounter++;
+        if (this.tickCounter % 20 == 0) ConfigManager.saveIfHotkeysChanged();
         this.applyGammaOverride(mc);
         this.applyZoom(mc);
         this.applyFastClicks(mc);
@@ -178,9 +180,18 @@ public class TweakHandler
      */
     private void applyHandRestock(Minecraft mc)
     {
-        if (!FeatureToggle.TWEAK_HAND_RESTOCK.isEnabled()) return;
+        if (!FeatureToggle.TWEAK_HAND_RESTOCK.isEnabled())
+        {
+            this.hadItemLastTick = false;
+            return;
+        }
         InventoryPlayer inv = mc.thePlayer.inventory;
         ItemStack current = inv.getCurrentItem();
+        // Only refill in the tick right after the held stack ran out; otherwise
+        // an intentionally empty hand would be filled again on every tick.
+        boolean hadItem = this.hadItemLastTick;
+        this.hadItemLastTick = current != null;
+        if (!hadItem) return;
 
         if (current == null)
         {
@@ -215,6 +226,8 @@ public class TweakHandler
     private void applyHotbarCycle(Minecraft mc)
     {
         if (!FeatureToggle.TWEAK_HOTBAR_SLOT_CYCLE.isEnabled()) return;
+        // Bridging assist owns the held slot while it is enabled; do not fight it.
+        if (FeatureToggle.TWEAK_BRIDGE_ASSIST.isEnabled()) return;
         int interval = Configs.HOTBAR_CYCLE_INTERVAL.getIntegerValue();
         int max = Configs.HOTBAR_CYCLE_MAX.getIntegerValue();
         if (this.tickCounter % interval == 0)

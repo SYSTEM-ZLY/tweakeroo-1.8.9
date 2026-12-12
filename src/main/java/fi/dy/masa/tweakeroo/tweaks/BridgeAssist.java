@@ -32,6 +32,9 @@ import fi.dy.masa.tweakeroo.config.Hotkeys;
  */
 public final class BridgeAssist
 {
+    private static final EnumFacing[] SUPPORT_CANDIDATES = {
+        EnumFacing.NORTH, EnumFacing.SOUTH, EnumFacing.WEST, EnumFacing.EAST, EnumFacing.UP
+    };
     private static int cooldown = 0;
 
     private BridgeAssist() {}
@@ -89,7 +92,7 @@ public final class BridgeAssist
         BlockPos back = target.offset(preferred.getOpposite());
         if (world.isBlockLoaded(back) && !world.isAirBlock(back)) return preferred;
 
-        for (EnumFacing facing : EnumFacing.values())
+        for (EnumFacing facing : SUPPORT_CANDIDATES)
         {
             BlockPos neighbor = target.offset(facing.getOpposite());
             if (world.isBlockLoaded(neighbor) && !world.isAirBlock(neighbor)) return facing;

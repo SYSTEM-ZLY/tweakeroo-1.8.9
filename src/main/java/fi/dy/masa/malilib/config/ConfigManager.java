@@ -99,6 +99,20 @@ public final class ConfigManager
         return HOTKEYS.get(id);
     }
 
+    /**
+     * Keybindings can also be changed in the vanilla Controls screen, which
+     * never closes our ConfigGui - so save() would never be called and the
+     * change would be lost on restart. Called periodically from the tick handler.
+     */
+    public static void saveIfHotkeysChanged()
+    {
+        for (KeybindManager.KeybindEntry e : KeybindManager.getEntries())
+        {
+            String code = Integer.toString(e.binding.getKeyCode());
+            if (!code.equals(HOTKEYS.get(e.id))) { save(); return; }
+        }
+    }
+
     private static void cacheHotkeys(Properties props)
     {
         for (String key : props.stringPropertyNames())
