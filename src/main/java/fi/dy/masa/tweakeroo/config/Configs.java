@@ -30,6 +30,8 @@ public final class Configs
             "bridgeInterval", "搭桥间隔(tick)", "放置", 4, 1, 20, "每多少 tick 铺一块；太短容易被反作弊判定");
     public static final ConfigInteger DURABILITY_WARN_THRESHOLD = new ConfigInteger(
             "durabilityWarnThreshold", "耐久警告阈值", "提示", 20, 1, 500, "手持装备剩余耐久低于此值时提醒");
+    public static final ConfigInteger ACCURATE_PLACEMENT_THRESHOLD = new ConfigInteger(
+            "accuratePlacementThreshold", "精准放置边缘阈值(%)", "放置", 0, 0, 45, "命中点需偏离面中心超过此百分比才换面；0=只要偏离中心就换");
 
     private static boolean initialized = false;
     private Configs() {}
@@ -50,5 +52,6 @@ public final class Configs
         ConfigManager.register(DURABILITY_THRESHOLD);
         ConfigManager.register(BRIDGE_INTERVAL);
         ConfigManager.register(DURABILITY_WARN_THRESHOLD);
+        ConfigManager.register(ACCURATE_PLACEMENT_THRESHOLD);
     }
 }

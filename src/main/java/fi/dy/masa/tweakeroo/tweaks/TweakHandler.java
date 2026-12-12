@@ -382,6 +382,18 @@ public class TweakHandler
     }
 
     @SubscribeEvent
+    public void onRenderTick(TickEvent.RenderTickEvent event)
+    {
+        // RenderTickEvent.END fires right after EntityRenderer.getMouseOver()
+        // rebuilt objectMouseOver, so rewriting sideHit here is picked up by
+        // the next right-click. Kept separate from ClientTickEvent on purpose.
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || mc.thePlayer == null || mc.theWorld == null) return;
+        AccuratePlacement.onRenderTick(mc);
+    }
+
+    @SubscribeEvent
     public void onRenderOverlay(RenderGameOverlayEvent.Post event)
     {
         if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;

@@ -40,11 +40,12 @@ th = src('fi/dy/masa/tweakeroo/tweaks/TweakHandler.java')
 ba = src('fi/dy/masa/tweakeroo/tweaks/BridgeAssist.java')
 fs = src('fi/dy/masa/tweakeroo/tweaks/FakeSneaking.java')
 fc = src('fi/dy/masa/tweakeroo/tweaks/FreeCamera.java')
+ap = src('fi/dy/masa/tweakeroo/tweaks/AccuratePlacement.java')
 gui = src('fi/dy/masa/malilib/gui/ConfigGui.java')
 cm = src('fi/dy/masa/malilib/config/ConfigManager.java')
 build = read(os.path.join(ROOT, 'build.gradle'))
 split = read(os.path.join(ROOT, 'tools', 'split_jars.py'))
-all_tweaks = th + ba + fs + fc
+all_tweaks = th + ba + fs + fc + ap
 
 # --- 1. id / key uniqueness -------------------------------------------------
 toggle_rows = re.findall(r'^\s*TWEAK_(\w+)\s*\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([^"]+)"', ft, re.M)

@@ -36,7 +36,8 @@ public enum FeatureToggle
     TWEAK_DURABILITY_WARNING("tweakDurabilityWarning",  "耐久警告",            "提示", false, "手持装备快坏时聊天栏提醒一次"),
     TWEAK_HUD_EXTRA        ("tweakHudExtra",             "HUD 扩展信息",        "视角", false, "显示 FPS、游戏时间、生物群系与手持耐久"),
     TWEAK_CHAT_TIMESTAMP   ("tweakChatTimestamp",        "聊天时间戳",          "提示", false, "聊天消息前加上 HH:MM 时间"),
-    TWEAK_AUTO_SPRINT      ("tweakAutoSprint",           "自动冲刺",            "移动", false, "按住前进且未潜行 / 未用物品时自动冲刺");
+    TWEAK_AUTO_SPRINT      ("tweakAutoSprint",           "自动冲刺",            "移动", false, "按住前进且未潜行 / 未用物品时自动冲刺"),
+    TWEAK_ACCURATE_PLACEMENT("tweakAccuratePlacement",   "精准放置",            "放置", false, "按住精准放置热键，瞄准方块面边缘可决定放置朝向（活塞/观察者/楼梯等）");
 
     private final ConfigBoolean config;
     private final KeyBinding keybind;
