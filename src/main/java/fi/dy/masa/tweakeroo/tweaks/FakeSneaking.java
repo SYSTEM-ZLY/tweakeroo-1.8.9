@@ -89,6 +89,16 @@ public final class FakeSneaking
         }
     }
 
+    private static void applyAutoSprint(Minecraft mc, MovementInput input)
+    {
+        if (!FeatureToggle.TWEAK_AUTO_SPRINT.isEnabled()) return;
+        EntityPlayerSP player = mc.thePlayer;
+        if (player == null || mc.currentScreen != null) return;
+        boolean shouldSprint = input.moveForward > 0.8F && !input.sneak
+                && !mc.gameSettings.keyBindUseItem.isKeyDown() && !player.isSneaking();
+        if (player.isSprinting() != shouldSprint) player.setSprinting(shouldSprint);
+    }
+
     private static final class EdgeGuardInput extends MovementInputFromOptions
     {
         private final Minecraft mc;
@@ -104,6 +114,7 @@ public final class FakeSneaking
         {
             super.updatePlayerMoveState();
             restrictMovement(this.mc, this);
+            applyAutoSprint(this.mc, this);
         }
     }
 }

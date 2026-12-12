@@ -2,6 +2,7 @@ package fi.dy.masa.tweakeroo.tweaks;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -14,6 +15,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.client.C09PacketHeldItemChange;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.BlockPos;
+import net.minecraft.util.ChatComponentText;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -73,6 +76,7 @@ public class TweakHandler
     private int placementAnchorY = Integer.MIN_VALUE;
     private boolean hadItemLastTick = false;
     private final Set<Integer> warnedPotions = new HashSet<Integer>();
+    private final Set<String> warnedDurability = new HashSet<String>();
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event)
@@ -101,6 +105,7 @@ public class TweakHandler
         this.applyHotbarCycle(mc);
         this.applyFakeSneaking(mc);
         this.applyDurabilitySwap(mc);
+        this.applyDurabilityWarning(mc);
         this.applyPotionWarning(mc);
         this.applyFlySpeed(mc);
         this.resetPlacementCounter(mc);
@@ -272,6 +277,35 @@ public class TweakHandler
         }
     }
 
+    private void applyDurabilityWarning(Minecraft mc)
+    {
+        if (!FeatureToggle.TWEAK_DURABILITY_WARNING.isEnabled())
+        {
+            this.warnedDurability.clear();
+            return;
+        }
+        ItemStack held = mc.thePlayer.getHeldItem();
+        if (held == null || !held.isItemStackDamageable())
+        {
+            this.warnedDurability.clear();
+            return;
+        }
+        int remaining = held.getMaxDamage() - held.getItemDamage();
+        String key = held.getItem().getUnlocalizedName();
+        if (remaining <= Configs.DURABILITY_WARN_THRESHOLD.getIntegerValue())
+        {
+            if (!this.warnedDurability.contains(key))
+            {
+                InfoUtils.printMessage("\u00a7c装备耐久不足: " + held.getDisplayName() + " 剩余 " + remaining);
+                this.warnedDurability.add(key);
+            }
+        }
+        else
+        {
+            this.warnedDurability.remove(key);
+        }
+    }
+
     private void applyPotionWarning(Minecraft mc)
     {
         if (!FeatureToggle.TWEAK_POTION_WARNING.isEnabled()) return;
@@ -359,6 +393,45 @@ public class TweakHandler
                 mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ,
                 mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch);
         mc.fontRendererObj.drawStringWithShadow(text, 4, 4, 0xFFFFFF);
+
+        if (FeatureToggle.TWEAK_HUD_EXTRA.isEnabled())
+        {
+            long t = mc.theWorld.getWorldTime() % 24000L;
+            int hour = (int) ((t / 1000L + 6L) % 24L);
+            int minute = (int) ((t % 1000L) * 60L / 1000L);
+            String biome = "?";
+            try
+            {
+                biome = mc.theWorld.getBiomeGenForCoords(
+                        new BlockPos(mc.thePlayer.posX, 0, mc.thePlayer.posZ)).biomeName;
+            }
+            catch (Exception ignored) {}
+            if (biome == null) biome = "?";
+            mc.fontRendererObj.drawStringWithShadow(
+                    String.format("FPS: %d  时间: %02d:%02d  群系: %s",
+                            Minecraft.getDebugFPS(), hour, minute, biome),
+                    4, 16, 0xFFFFFF);
+
+            ItemStack held = mc.thePlayer.getHeldItem();
+            if (held != null && held.isItemStackDamageable())
+            {
+                int left = held.getMaxDamage() - held.getItemDamage();
+                int color = left <= Configs.DURABILITY_WARN_THRESHOLD.getIntegerValue() ? 0xFF5555 : 0xAAAAAA;
+                mc.fontRendererObj.drawStringWithShadow(
+                        "手持耐久: " + left + "/" + held.getMaxDamage(), 4, 28, color);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onChat(ClientChatReceivedEvent event)
+    {
+        if (!FeatureToggle.TWEAK_CHAT_TIMESTAMP.isEnabled()) return;
+        if (event.message == null) return;
+        Calendar now = Calendar.getInstance();
+        String prefix = String.format("\u00a78[%02d:%02d]\u00a7r ",
+                now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE));
+        event.message = new ChatComponentText(prefix).appendSibling(event.message);
     }
 
     @SubscribeEvent

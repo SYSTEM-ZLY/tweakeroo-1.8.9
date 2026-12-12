@@ -28,6 +28,8 @@ public final class Configs
             "durabilityThreshold", "耐久替换阈值", "物品", 10, 1, 200, "剩余耐久低于此值时替换");
     public static final ConfigInteger BRIDGE_INTERVAL = new ConfigInteger(
             "bridgeInterval", "搭桥间隔(tick)", "放置", 4, 1, 20, "每多少 tick 铺一块；太短容易被反作弊判定");
+    public static final ConfigInteger DURABILITY_WARN_THRESHOLD = new ConfigInteger(
+            "durabilityWarnThreshold", "耐久警告阈值", "提示", 20, 1, 500, "手持装备剩余耐久低于此值时提醒");
 
     private static boolean initialized = false;
     private Configs() {}
@@ -47,5 +49,6 @@ public final class Configs
         ConfigManager.register(PLACEMENT_LIMIT);
         ConfigManager.register(DURABILITY_THRESHOLD);
         ConfigManager.register(BRIDGE_INTERVAL);
+        ConfigManager.register(DURABILITY_WARN_THRESHOLD);
     }
 }
