@@ -17,6 +17,8 @@ public final class Hotkeys
             "hotbarSwap", "热键栏整行交换", 0, "Tweakeroo 1.8.9");
     public static final KeyBinding FREE_CAMERA_TOGGLE = KeybindManager.create(
             "freeCameraToggle", "切换灵魂出窍", 0, "Tweakeroo 1.8.9");
+    public static final KeyBinding BRIDGE_ASSIST = KeybindManager.create(
+            "bridgeAssist", "按住搭桥辅助", 0, "Tweakeroo 1.8.9");
 
     private Hotkeys() {}
     public static void init() { /* triggers static initialization */ }

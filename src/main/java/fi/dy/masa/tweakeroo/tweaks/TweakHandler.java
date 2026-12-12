@@ -94,6 +94,7 @@ public class TweakHandler
         this.applyGammaOverride(mc);
         this.applyZoom(mc);
         this.applyFastClicks(mc);
+        BridgeAssist.onClientTick(mc);
         this.applyHandRestock(mc);
         this.applyHotbarCycle(mc);
         this.applyFakeSneaking(mc);

@@ -31,7 +31,8 @@ public enum FeatureToggle
     TWEAK_POTION_WARNING   ("tweakPotionWarning",       "药水到期提醒",        "提示", false, "药效剩余 10 秒时聊天栏提醒"),
     TWEAK_DURABILITY_SWAP  ("tweakDurabilitySwap",      "低耐久自动替换",      "物品", false, "手持工具快坏时换成背包里同类的新工具"),
     TWEAK_PLACEMENT_LIMIT  ("tweakPlacementLimit",      "放置数量限制",        "放置", false, "一次按住右键最多放置设定数量的方块"),
-    TWEAK_PLACEMENT_RESTRICTION("tweakPlacementRestriction", "同层放置限制",  "放置", false, "只允许在与第一次点击相同的高度放置");
+    TWEAK_PLACEMENT_RESTRICTION("tweakPlacementRestriction", "同层放置限制",  "放置", false, "只允许在与第一次点击相同的高度放置"),
+    TWEAK_BRIDGE_ASSIST    ("tweakBridgeAssist",         "搭桥辅助",            "放置", false, "按住右键前进或专用热键，自动在前方脚下铺方块（类似基岩版；公共服可能被判作弊）");
 
     private final ConfigBoolean config;
     private final KeyBinding keybind;

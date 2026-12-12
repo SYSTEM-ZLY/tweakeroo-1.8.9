@@ -22,7 +22,7 @@ public class ConfigGui extends GuiScreen
     }
 
     private static final int PER_PAGE = 9;
-    private static final int NUM_PER_PAGE = 5;
+    private static final int NUM_PER_PAGE = 6;
     private static final int TOGGLE_W = 190;
     private static final int HOTKEY_W = 76;
 
