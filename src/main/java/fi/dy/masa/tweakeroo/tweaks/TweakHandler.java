@@ -75,6 +75,7 @@ public class TweakHandler
     private int placementCount = 0;
     private int placementAnchorY = Integer.MIN_VALUE;
     private boolean hadItemLastTick = false;
+    private ItemStack lastHeldItem = null;
     private final Set<Integer> warnedPotions = new HashSet<Integer>();
     private final Set<String> warnedDurability = new HashSet<String>();
 
@@ -188,44 +189,81 @@ public class TweakHandler
         if (!FeatureToggle.TWEAK_HAND_RESTOCK.isEnabled())
         {
             this.hadItemLastTick = false;
+            this.lastHeldItem = null;
             return;
         }
         InventoryPlayer inv = mc.thePlayer.inventory;
         ItemStack current = inv.getCurrentItem();
+
+        // Remember what was held so we can restock the SAME item instead of
+        // grabbing an arbitrary stack out of the backpack.
+        if (current != null) this.lastHeldItem = current.copy();
+
         // Only refill in the tick right after the held stack ran out; otherwise
         // an intentionally empty hand would be filled again on every tick.
         boolean hadItem = this.hadItemLastTick;
         this.hadItemLastTick = current != null;
-        if (!hadItem) return;
+        if (!hadItem || current != null) return;
+        // Never touch containers: slot mapping would no longer be the player
+        // inventory and a window click could move/duplicate the wrong items.
+        if (mc.currentScreen != null || mc.playerController == null) return;
 
-        if (current == null)
+        ItemStack wanted = this.lastHeldItem;
+        if (wanted == null) return;
+
+        // Find a stack of the same item in the main inventory.
+        int source = -1;
+        for (int i = 9; i < 36; i++)
         {
-            for (int i = 9; i < 36; i++)
+            ItemStack stack = inv.getStackInSlot(i);
+            if (stack != null && stack.isItemEqual(wanted))
             {
-                ItemStack stack = inv.getStackInSlot(i);
-                if (stack != null)
-                {
-                    inv.setInventorySlotContents(inv.currentItem, stack);
-                    inv.setInventorySlotContents(i, null);
-                    break;
-                }
+                source = i;
+                break;
             }
         }
-        else if (current.stackSize <= 1 && current.isStackable())
+        if (source < 0) return;
+
+        if (mc.isSingleplayer())
         {
-            for (int i = 9; i < 36; i++)
-            {
-                ItemStack stack = inv.getStackInSlot(i);
-                if (stack != null && stack != current && stack.stackSize > 1
-                        && stack.getItem() == current.getItem()
-                        && stack.getItemDamage() == current.getItemDamage())
-                {
-                    inv.setInventorySlotContents(inv.currentItem, stack);
-                    inv.setInventorySlotContents(i, current);
-                    break;
-                }
-            }
+            // Local/LAN: a plain swap is enough and avoids a needless packet.
+            inv.setInventorySlotContents(inv.currentItem, inv.getStackInSlot(source));
+            inv.setInventorySlotContents(source, null);
         }
+        else
+        {
+            // Remote server: go through the real inventory click path so the
+            // server moves the item too. Left-click the source slot to pick it
+            // up, then left-click the held slot to put it there. getSlotFromInventory
+            // gives the correct container slot index (no hardcoded offsets).
+            net.minecraft.inventory.Container container = mc.thePlayer.inventoryContainer;
+            net.minecraft.inventory.Slot srcSlot = findPlayerSlot(container, inv, source);
+            net.minecraft.inventory.Slot dstSlot = findPlayerSlot(container, inv, inv.currentItem);
+            if (srcSlot == null || dstSlot == null) return;
+            int windowId = container.windowId;
+            // Left-click the source stack to pick it up, then left-click the
+            // (empty) hand slot to drop it there. Both go out as C0E packets.
+            mc.playerController.windowClick(windowId, srcSlot.slotNumber, 0, 0, mc.thePlayer);
+            mc.playerController.windowClick(windowId, dstSlot.slotNumber, 0, 0, mc.thePlayer);
+        }
+    }
+
+    /**
+     * Finds the container slot backing a player-inventory index. Plain ItemStack
+     * slots are exact java.lang.Object Slot instances; armor slots are an
+     * anonymous Slot subclass that reuses inventory indices 32..35, so matching
+     * by class avoids grabbing an armor slot by mistake.
+     */
+    private static net.minecraft.inventory.Slot findPlayerSlot(
+            net.minecraft.inventory.Container container, InventoryPlayer inv, int invIndex)
+    {
+        for (Object obj : container.inventorySlots)
+        {
+            if (obj == null || obj.getClass() != net.minecraft.inventory.Slot.class) continue;
+            net.minecraft.inventory.Slot slot = (net.minecraft.inventory.Slot) obj;
+            if (slot.isHere(inv, invIndex)) return slot;
+        }
+        return null;
     }
 
     private void applyHotbarCycle(Minecraft mc)
