@@ -17,6 +17,7 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ChatComponentText;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -111,6 +112,7 @@ public class TweakHandler
         this.applyFlySpeed(mc);
         this.resetPlacementCounter(mc);
         FreeCamera.onClientTick(mc);
+        RenderTweaks.onClientTick(mc);
 
         // The toggle can also be switched from the config GUI, so keep the
         // free-camera state in sync with it here as well.
@@ -429,6 +431,17 @@ public class TweakHandler
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null || mc.thePlayer == null || mc.theWorld == null) return;
         AccuratePlacement.onRenderTick(mc);
+    }
+
+    @SubscribeEvent
+    public void onGuiOpen(GuiOpenEvent event)
+    {
+        // Blocks the GUI "close" (gui == null) that a portal dimension change
+        // triggers, while leaving normal ESC/click closes untouched.
+        if (RenderTweaks.shouldBlockGuiClose(event.gui))
+        {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent

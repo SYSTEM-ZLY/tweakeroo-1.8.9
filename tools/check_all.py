@@ -41,11 +41,12 @@ ba = src('fi/dy/masa/tweakeroo/tweaks/BridgeAssist.java')
 fs = src('fi/dy/masa/tweakeroo/tweaks/FakeSneaking.java')
 fc = src('fi/dy/masa/tweakeroo/tweaks/FreeCamera.java')
 ap = src('fi/dy/masa/tweakeroo/tweaks/AccuratePlacement.java')
+rt = src('fi/dy/masa/tweakeroo/tweaks/RenderTweaks.java')
 gui = src('fi/dy/masa/malilib/gui/ConfigGui.java')
 cm = src('fi/dy/masa/malilib/config/ConfigManager.java')
 build = read(os.path.join(ROOT, 'build.gradle'))
 split = read(os.path.join(ROOT, 'tools', 'split_jars.py'))
-all_tweaks = th + ba + fs + fc + ap
+all_tweaks = th + ba + fs + fc + ap + rt
 
 # --- 1. id / key uniqueness -------------------------------------------------
 toggle_rows = re.findall(r'^\s*TWEAK_(\w+)\s*\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([^"]+)"', ft, re.M)
@@ -95,6 +96,24 @@ if os.path.isfile(FIELDS_CSV):
     report(ok, 'reflection SRG names match MCP mapping', '; '.join(detail))
 else:
     print('SKIP  reflection SRG names (fields.csv not found)')
+
+# --- 4b. RenderTweaks reflection names + fail-safe defaults -------------------
+rt_fields = {'fxLayers': 'field_78876_b', 'skinMap': 'field_178636_l'}
+if os.path.isfile(FIELDS_CSV):
+    csv_lines = read(FIELDS_CSV).splitlines()
+    rt_ok = True
+    detail = []
+    for mcp, srg in rt_fields.items():
+        present = any(l.split(',')[0] == srg and l.split(',')[1] == mcp for l in csv_lines if ',' in l)
+        in_src = ('"%s"' % srg) in rt
+        rt_ok = rt_ok and present and in_src
+        detail.append('%s->%s csv=%s code=%s' % (mcp, srg, present, in_src))
+    report(rt_ok, 'RenderTweaks reflection SRG names', '; '.join(detail))
+# Rendering toggles must default OFF so a fresh install never hides things unexpectedly.
+render_toggles = [r[0] for r in toggle_rows if r[2] == '渲染']
+all_off = all(re.search(r'TWEAK_%s\s*\([^;]*?,\s*false\s*,' % re.escape(n), ft, re.S) for n in render_toggles)
+report(len(render_toggles) == 5 and all_off,
+       'rendering toggles default off', 'toggles=%s all_off=%s' % (render_toggles, all_off))
 
 # --- 5. adaptive layout simulation -----------------------------------------
 def layout_ok(w, h, n_toggles, n_numbers):
