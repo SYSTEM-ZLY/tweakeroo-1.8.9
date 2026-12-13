@@ -27,7 +27,7 @@ public final class Configs
     public static final ConfigInteger DURABILITY_THRESHOLD = new ConfigInteger(
             "durabilityThreshold", "耐久替换阈值", "物品", 10, 1, 200, "剩余耐久低于此值时替换");
     public static final ConfigInteger BRIDGE_INTERVAL = new ConfigInteger(
-            "bridgeInterval", "搭桥间隔(tick)", "放置", 4, 1, 20, "每多少 tick 铺一块；太短容易被反作弊判定");
+            "bridgeInterval", "搭桥间隔(tick)", "放置", 4, 1, 20, "每多少 tick 铺一块；越大越慢越安全，太短容易被反作弊判定");
     public static final ConfigInteger DURABILITY_WARN_THRESHOLD = new ConfigInteger(
             "durabilityWarnThreshold", "耐久警告阈值", "提示", 20, 1, 500, "手持装备剩余耐久低于此值时提醒");
     public static final ConfigInteger ACCURATE_PLACEMENT_THRESHOLD = new ConfigInteger(
