@@ -42,7 +42,10 @@ public enum FeatureToggle
     TWEAK_DISABLE_ENTITY_RENDER("tweakDisableEntityRender", "关闭实体渲染",     "渲染", false, "隐藏生物与玩家的渲染（大幅提升 FPS；非生物实体不适用）"),
     TWEAK_DISABLE_BLOCK_BREAKING_PARTICLES("tweakDisableBlockBreakingParticles", "关闭破坏粒子", "渲染", false, "只隐藏挖方块时飞出的方块碎屑粒子，保留其他粒子"),
     TWEAK_DISABLE_FALLING_BLOCK_RENDER("tweakDisableFallingBlockRender", "关闭掉落方块渲染", "渲染", false, "隐藏正在下落的方块实体（砂砾/沙子等）"),
-    TWEAK_DISABLE_PORTAL_GUI_CLOSE("tweakDisablePortalGuiClose", "传送门不关 GUI", "渲染", false, "穿过传送门维度切换时不自动关闭当前 GUI（例如背包）");
+    TWEAK_DISABLE_PORTAL_GUI_CLOSE("tweakDisablePortalGuiClose", "传送门不关 GUI", "渲染", false, "穿过传送门维度切换时不自动关闭当前 GUI（例如背包）"),
+    TWEAK_AFTER_CLICKER     ("tweakAfterClicker",          "After Clicker 连点", "操作", false, "按住左键/右键时连续触发破坏/放置（Mixin 实现，公共服慎用）"),
+    TWEAK_FLEXIBLE_PLACEMENT("tweakFlexiblePlacement",     "灵活放置",           "放置", false, "对着方块接缝放置，突破原版必须瞄准完整面的限制（Mixin 实现）"),
+    TWEAK_BREAKING_GRID     ("tweakBreakingGrid",          "破坏网格",           "操作", false, "只允许破坏网格交点上的方块（Mixin 实现，grid 大小可调）");
 
     private final ConfigBoolean config;
     private final KeyBinding keybind;

@@ -21,6 +21,8 @@ public final class Hotkeys
             "bridgeAssist", "按住搭桥辅助", 0, "Tweakeroo 1.8.9");
     public static final KeyBinding ACCURATE_PLACEMENT = KeybindManager.create(
             "accuratePlacement", "按住精准放置", 0, "Tweakeroo 1.8.9");
+    public static final KeyBinding FLEXIBLE_PLACEMENT = KeybindManager.create(
+            "flexiblePlacement", "按住灵活放置", 0, "Tweakeroo 1.8.9");
 
     private Hotkeys() {}
     public static void init() { /* triggers static initialization */ }

@@ -42,11 +42,15 @@ fs = src('fi/dy/masa/tweakeroo/tweaks/FakeSneaking.java')
 fc = src('fi/dy/masa/tweakeroo/tweaks/FreeCamera.java')
 ap = src('fi/dy/masa/tweakeroo/tweaks/AccuratePlacement.java')
 rt = src('fi/dy/masa/tweakeroo/tweaks/RenderTweaks.java')
+mx1 = src('fi/dy/masa/tweakeroo/mixin/MixinEntityRenderer.java')
+mx2 = src('fi/dy/masa/tweakeroo/mixin/MixinMinecraft.java')
+mx3 = src('fi/dy/masa/tweakeroo/mixin/MixinPlayerControllerMP.java')
+mixin_cfg = read(os.path.join(ROOT, 'src', 'main', 'resources', 'mixins.tweakeroo189.json'))
 gui = src('fi/dy/masa/malilib/gui/ConfigGui.java')
 cm = src('fi/dy/masa/malilib/config/ConfigManager.java')
 build = read(os.path.join(ROOT, 'build.gradle'))
 split = read(os.path.join(ROOT, 'tools', 'split_jars.py'))
-all_tweaks = th + ba + fs + fc + ap + rt
+all_tweaks = th + ba + fs + fc + ap + rt + mx1 + mx2 + mx3
 
 # --- 1. id / key uniqueness -------------------------------------------------
 toggle_rows = re.findall(r'^\s*TWEAK_(\w+)\s*\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,\s*"([^"]+)"', ft, re.M)
@@ -143,6 +147,20 @@ report(not bad_sizes, 'GUI layout fits at 5 window sizes', 'bad=%s' % (bad_sizes
 report('trimStringToWidth' in gui and 'toggleRows()' in gui and 'twoColumns()' in gui,
        'GUI uses adaptive rows and text trimming')
 
+# --- 5b. Mixin configuration ------------------------------------------------
+import json as _json
+try:
+    cfg = _json.loads(mixin_cfg)
+    declared = cfg.get('mixins', [])
+    mixin_dir = os.path.join(SRC, 'fi', 'dy', 'masa', 'tweakeroo', 'mixin')
+    present = set(f[:-5] for f in os.listdir(mixin_dir) if f.endswith('.java'))
+    missing = [m for m in declared if m not in present]
+    report(not missing, 'mixin config classes exist in source', 'declared=%s missing=%s' % (declared, missing or 'none'))
+    report(cfg.get('refmap') == 'mixins.tweakeroo189.refmap.json',
+           'mixin refmap name matches build.gradle', 'refmap=%s' % cfg.get('refmap'))
+except Exception as e:
+    report(False, 'mixin config parses', str(e))
+
 # --- 6. built jars ----------------------------------------------------------
 malilib_jar = os.path.join(DIST, 'malilib189-1.8.9-%s.jar' % ver)
 tweak_jar = os.path.join(DIST, 'tweakeroo189-1.8.9-%s.jar' % ver)
@@ -157,6 +175,12 @@ for path, pkg, label in [(malilib_jar, 'fi/dy/masa/malilib/', 'malilib jar'),
         report(all(n.startswith(pkg) for n in classes), label + ' class package split', '%d classes' % len(classes))
         info = z.read('mcmod.info').decode('utf-8')
         report(('"version": "%s"' % ver) in info, label + ' mcmod.info version')
+        if pkg == 'fi/dy/masa/tweakeroo/':
+            has_mixin = ('mixins.tweakeroo189.json' in names and 'mixins.tweakeroo189.refmap.json' in names)
+            manifest = z.read('META-INF/MANIFEST.MF').decode('utf-8')
+            report(has_mixin and 'MixinConfigs: mixins.tweakeroo189.json' in manifest,
+                   'tweakeroo jar ships mixin config + refmap + manifest',
+                   'config=%s manifest=%s' % (has_mixin, 'MixinConfigs' in manifest))
 
 java_classes = []
 for base, dirs, files in os.walk(SRC):

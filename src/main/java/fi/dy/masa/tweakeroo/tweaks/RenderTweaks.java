@@ -33,9 +33,13 @@ public final class RenderTweaks
     private static HideMode currentMode = HideMode.NONE;
 
     private static Render<Entity> noopRenderer = null;
+    // Players bypass entityRenderMap via skinMap, which casts to RenderPlayer,
+    // so hiding them needs a no-op that IS a RenderPlayer.
+    private static net.minecraft.client.renderer.entity.RenderPlayer noopPlayerRenderer = null;
     // Originals saved when the current mode was applied.
     private static final Map<Class<?>, Render<?>> savedEntities = new LinkedHashMap<Class<?>, Render<?>>();
-    private static final Map<String, Render<?>> savedSkins = new LinkedHashMap<String, Render<?>>();
+    private static final Map<String, net.minecraft.client.renderer.entity.RenderPlayer> savedSkins =
+            new LinkedHashMap<String, net.minecraft.client.renderer.entity.RenderPlayer>();
 
     private static int lastDimension = Integer.MIN_VALUE;
     private static boolean portalTeleportPending = false;
@@ -168,13 +172,15 @@ public final class RenderTweaks
         if (FIELD_SKIN_MAP == null) return;
         try
         {
-            Map<String, Render<?>> skinMap = (Map<String, Render<?>>) FIELD_SKIN_MAP.get(rm);
+            Map<String, net.minecraft.client.renderer.entity.RenderPlayer> skinMap =
+                    (Map<String, net.minecraft.client.renderer.entity.RenderPlayer>) FIELD_SKIN_MAP.get(rm);
             if (skinMap == null) return;
-            for (Map.Entry<String, Render<?>> e : skinMap.entrySet())
+            if (noopPlayerRenderer == null) noopPlayerRenderer = new NoopPlayerRenderer(rm);
+            for (Map.Entry<String, net.minecraft.client.renderer.entity.RenderPlayer> e : skinMap.entrySet())
             {
                 if (e.getValue() == null) continue;
                 savedSkins.put(e.getKey(), e.getValue());
-                e.setValue(noopRenderer);
+                e.setValue(noopPlayerRenderer);
             }
         }
         catch (Exception ignored) {}
@@ -186,9 +192,10 @@ public final class RenderTweaks
         if (FIELD_SKIN_MAP == null || savedSkins.isEmpty()) return;
         try
         {
-            Map<String, Render<?>> skinMap = (Map<String, Render<?>>) FIELD_SKIN_MAP.get(rm);
+            Map<String, net.minecraft.client.renderer.entity.RenderPlayer> skinMap =
+                    (Map<String, net.minecraft.client.renderer.entity.RenderPlayer>) FIELD_SKIN_MAP.get(rm);
             if (skinMap == null) return;
-            for (Map.Entry<String, Render<?>> e : savedSkins.entrySet())
+            for (Map.Entry<String, net.minecraft.client.renderer.entity.RenderPlayer> e : savedSkins.entrySet())
             {
                 skinMap.put(e.getKey(), e.getValue());
             }
@@ -212,6 +219,19 @@ public final class RenderTweaks
         if (gui != null || !portalTeleportPending) return false;
         portalTeleportPending = false;
         return true;
+    }
+
+    /** A player renderer that draws nothing (must be a RenderPlayer due to skinMap casts). */
+    private static final class NoopPlayerRenderer extends net.minecraft.client.renderer.entity.RenderPlayer
+    {
+        NoopPlayerRenderer(RenderManager rm) { super(rm); }
+
+        @Override
+        public void doRender(net.minecraft.client.entity.AbstractClientPlayer entity, double x, double y, double z,
+                             float yaw, float partialTickTime)
+        {
+            // Empty: the player is hidden.
+        }
     }
 
     /** A renderer that draws nothing. */

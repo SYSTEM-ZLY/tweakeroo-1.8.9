@@ -3,13 +3,18 @@ buildscript {
         mavenCentral()
         maven { url = "https://maven.minecraftforge.net" }
         maven { url = "https://repo.maven.apache.org/maven2" }
+        maven { url = "https://repo.spongepowered.org/maven" }
+        flatDir { dirs 'tools/gradle-libs' }
     }
     dependencies {
         classpath 'net.minecraftforge.gradle:ForgeGradle:2.1-SNAPSHOT'
+        // MixinGradle: generates/reobfuscates the refmap for @Mixin classes.
+        classpath 'org.spongepowered:mixingradle:0.6-SNAPSHOT'
     }
 }
 
 apply plugin: 'net.minecraftforge.gradle.forge'
+apply plugin: 'org.spongepowered.mixin'
 apply plugin: 'java'
 
 version = "2.0.0"
@@ -22,6 +27,9 @@ targetCompatibility = 1.8
 // Source files contain Chinese UI strings; force UTF-8 for javac and resource filtering.
 tasks.withType(JavaCompile) {
     options.encoding = "UTF-8"
+    options.compilerArgs += [
+        '-Xlint:-processing'
+    ]
 }
 tasks.withType(GroovyCompile) {
     groovyOptions.encoding = "UTF-8"
@@ -38,7 +46,27 @@ repositories {
     maven { url = "https://maven.minecraftforge.net" }
 }
 
+// Mixin compile-time dependencies are taken from local jars. The runtime
+// Mixin engine is provided by the MixinBooter 8.9 (patched) prerequisite mod,
+// so these are compileOnly and are NOT shaded into our jars.
+// Slim compile-only jar containing just the Mixin annotations/API (40 classes).
+// The full Mixin engine lives in the patched MixinBooter prerequisite jar in
+// run/mods; keeping it off the dev compile classpath avoids classloader
+// constraint violations (same classes loaded by App + Launch classloaders).
+def MIXIN_API_JAR = file('tools/gradle-libs/mixin-api-slim.jar')
+def FASTUTIL_JAR = file('C:/Users/ZLY/AppData/Roaming/.minecraft/libraries/it/unimi/dsi/fastutil/8.5.6/fastutil-8.5.6.jar')
+
 dependencies {
+    // Gradle 2.7 has no compileOnly/annotationProcessor configurations; the
+    // Mixin annotations and annotation processor must be on the compile
+    // classpath. tools/split_jars.py strips them from the shipped jars, and
+    // the runtime Mixin engine is the patched MixinBooter prerequisite mod.
+    compile files(MIXIN_API_JAR, FASTUTIL_JAR)
+}
+
+// MixinGradle 0.6: register the refmap for reobfuscation.
+mixin {
+    add sourceSets.main, 'mixins.tweakeroo189.refmap.json'
 }
 
 processResources {

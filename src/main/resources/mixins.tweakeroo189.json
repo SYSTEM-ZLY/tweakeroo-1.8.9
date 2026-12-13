@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "fi.dy.masa.tweakeroo.mixin",
+  "refmap": "mixins.tweakeroo189.refmap.json",
+  "target": "@env(DEFAULT)",
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "MixinEntityRenderer",
+    "MixinMinecraft",
+    "MixinPlayerControllerMP"
+  ],
+  "client": [
+  ],
+  "server": [
+  ]
+}
