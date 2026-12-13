@@ -65,9 +65,10 @@ public final class BridgeAssist
 
         EntityPlayerSP player = mc.thePlayer;
         WorldClient world = mc.theWorld;
-        // No onGround requirement: the moment a player steps off the edge is
-        // exactly when the next bridge block is needed. The air/neighbour
-        // checks below already prevent placing anywhere unsupported.
+        // Conservative mode: only place while grounded. Scaffold/air-place
+        // anti-cheats flag blocks placed while the player is falling; real
+        // bridging is done standing on the last block and placing ahead.
+        if (!player.onGround) return;
 
         ItemStack stack = getPlaceable(mc, player);
         if (stack == null) return;
