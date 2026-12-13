@@ -5,14 +5,14 @@ import os
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "build", "libs", "tweakeroo189-2.0.0.jar")
+SRC = os.path.join(ROOT, "build", "libs", "tweakeroo189-2.1.0.jar")
 OUT = os.path.join(ROOT, "build", "dist")
 
 MALILIB_INFO = [{
     "modid": "malilib189",
     "name": "MaLiLib 1.8.9 Rewrite",
     "description": "Lightweight from-scratch MaLiLib replacement for the Tweakeroo 1.8.9 rewrite.",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "mcversion": "1.8.9",
     "url": "",
     "updateUrl": "",
@@ -27,7 +27,7 @@ TWEAKEROO_INFO = [{
     "modid": "tweakeroo189",
     "name": "Tweakeroo 1.8.9 Rewrite",
     "description": "Source-rewrite of Tweakeroo client tweaks for Minecraft 1.8.9.",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "mcversion": "1.8.9",
     "url": "",
     "updateUrl": "",
@@ -71,8 +71,8 @@ def main():
                 # Mixin config + refmap must ship inside the tweakeroo jar.
                 tweak.append((name, src.read(name)))
 
-    mali_path = os.path.join(OUT, "malilib189-1.8.9-2.0.0.jar")
-    tweak_path = os.path.join(OUT, "tweakeroo189-1.8.9-2.0.0.jar")
+    mali_path = os.path.join(OUT, "malilib189-1.8.9-2.1.0.jar")
+    tweak_path = os.path.join(OUT, "tweakeroo189-1.8.9-2.1.0.jar")
     write_jar(mali_path, mali, MALILIB_INFO)
     write_jar(tweak_path, tweak, TWEAKEROO_INFO, "mixins.tweakeroo189.json")
 

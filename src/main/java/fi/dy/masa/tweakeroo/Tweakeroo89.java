@@ -24,7 +24,7 @@ import fi.dy.masa.tweakeroo.tweaks.TweakHandler;
 public class Tweakeroo89
 {
     public static final String MOD_ID = "tweakeroo189";
-    public static final String VERSION = "2.0.0";
+    public static final String VERSION = "2.1.0";
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event)

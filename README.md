@@ -4,12 +4,12 @@
 
 这不是 1.12.2 版的字节码移植：原版 Tweakeroo 依赖 56 个 Mixin 和 MaLiLib 300+ 个类，1.8.9 的内部 API 完全不同。大部分功能用 Forge 1.8.9 公开 API（事件 + 反射 + 包装 MovementInput）重写；少数必须注入内部逻辑的功能（灵活放置、After Clicker、破坏网格、渲染帧精准放置）改用 **Mixin** 实现，由随附的补丁版 MixinBooter 前置提供 Mixin 引擎。两个 jar 都是纯客户端模组，服务器不需要安装。
 
-**当前版本：v2.0（2.0.0）**
+**当前版本：v2.1.0**
 
 ## 安装
 
 1. 安装 Minecraft Java **1.8.9** + **Forge 1.8.9**（开发与测试用 `11.15.1.2318`）。
-2. 把三个 jar 一起放进 `.minecraft/mods/`：`!mixinbooter-8.9-nomod.jar`（Mixin 前置，**必须用这个补丁版**，官方原版会报 spongeforge 依赖错误）、`malilib189-1.8.9-2.0.0.jar`、`tweakeroo189-1.8.9-2.0.0.jar`。后两个是本体，`tweakeroo189` 依赖 `malilib189`。前置只是提供 Mixin 引擎，不装它 Mixin 功能不生效。
+2. 把三个 jar 一起放进 `.minecraft/mods/`：`!mixinbooter-8.9-nomod.jar`（Mixin 前置，**必须用这个补丁版**，官方原版会报 spongeforge 依赖错误）、`malilib189-1.8.9-2.1.0.jar`、`tweakeroo189-1.8.9-2.1.0.jar`。后两个是本体，`tweakeroo189` 依赖 `malilib189`。前置只是提供 Mixin 引擎，不装它 Mixin 功能不生效。
 3. 启动游戏，按 **右 Shift** 打开配置面板（也可用 **X + C** 或 **F7**）。
 4. 面板里：点左侧按钮开关功能，点旁边的热键按钮给该开关绑定切换键，右侧用 `+` / `-` 调数值；鼠标悬停可看每项说明。
 5. 全局热键（打开配置、缩放、吸附、整行交换、切换灵魂出窍、按住搭桥、按住精准放置、按住灵活放置）在原版「控制」设置里改。

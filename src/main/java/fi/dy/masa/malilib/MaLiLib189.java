@@ -17,7 +17,7 @@ import fi.dy.masa.malilib.config.ConfigManager;
 public class MaLiLib189
 {
     public static final String MOD_ID = "malilib189";
-    public static final String VERSION = "2.0.0";
+    public static final String VERSION = "2.1.0";
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event)
