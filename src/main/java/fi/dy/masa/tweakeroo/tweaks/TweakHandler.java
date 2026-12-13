@@ -73,6 +73,7 @@ public class TweakHandler
     }
 
     private int tickCounter = 0;
+    private int fastRightTicks = 0;
     private int placementCount = 0;
     private int placementAnchorY = Integer.MIN_VALUE;
     private boolean hadItemLastTick = false;
@@ -172,7 +173,24 @@ public class TweakHandler
 
     private void applyFastClicks(Minecraft mc)
     {
-        if (FeatureToggle.TWEAK_FAST_RIGHT_CLICK.isEnabled()) setIntField(mc, FIELD_RIGHT_CLICK_DELAY, 0);
+        if (FeatureToggle.TWEAK_FAST_RIGHT_CLICK.isEnabled())
+        {
+            // Vanilla sets rightClickDelayTimer = 4 after each placement and
+            // decrements it every tick. Instead of clearing it unconditionally
+            // (which gives 20 placements/sec), only release it once every N
+            // ticks so the rate is configurable. N=1 keeps the original speed.
+            int interval = Math.max(1, Configs.FAST_RIGHT_CLICK_INTERVAL.getIntegerValue());
+            if (++this.fastRightTicks >= interval)
+            {
+                this.fastRightTicks = 0;
+                setIntField(mc, FIELD_RIGHT_CLICK_DELAY, 0);
+            }
+        }
+        else
+        {
+            this.fastRightTicks = 0;
+        }
+
         if (FeatureToggle.TWEAK_FAST_LEFT_CLICK.isEnabled()) setIntField(mc, FIELD_LEFT_CLICK_COUNTER, 0);
     }
 

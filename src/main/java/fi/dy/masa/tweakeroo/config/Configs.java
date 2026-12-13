@@ -34,6 +34,8 @@ public final class Configs
             "accuratePlacementThreshold", "精准放置边缘阈值(%)", "放置", 0, 0, 45, "命中点需偏离面中心超过此百分比才换面；0=只要偏离中心就换");
     public static final ConfigInteger AFTER_CLICKER_INTERVAL = new ConfigInteger(
             "afterClickerInterval", "连点间隔(tick)", "操作", 2, 1, 20, "After Clicker 每隔多少 tick 触发一次点击");
+    public static final ConfigInteger FAST_RIGHT_CLICK_INTERVAL = new ConfigInteger(
+            "fastRightClickInterval", "快速右键间隔(tick)", "操作", 4, 1, 20, "快速右键每隔多少 tick 才冷却一次；1=每 tick 放置(最快)，4=原版速度，越大越慢");
     public static final ConfigInteger FLEXIBLE_PLACEMENT_EDGE = new ConfigInteger(
             "flexiblePlacementEdge", "灵活放置边缘(%)", "放置", 15, 1, 45, "命中点距方块边缘小于此百分比时，放置偏移到相邻格");
     public static final ConfigInteger BREAKING_GRID_SIZE = new ConfigInteger(
@@ -60,6 +62,7 @@ public final class Configs
         ConfigManager.register(DURABILITY_WARN_THRESHOLD);
         ConfigManager.register(ACCURATE_PLACEMENT_THRESHOLD);
         ConfigManager.register(AFTER_CLICKER_INTERVAL);
+        ConfigManager.register(FAST_RIGHT_CLICK_INTERVAL);
         ConfigManager.register(FLEXIBLE_PLACEMENT_EDGE);
         ConfigManager.register(BREAKING_GRID_SIZE);
     }
