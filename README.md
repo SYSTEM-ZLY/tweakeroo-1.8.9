@@ -4,12 +4,12 @@
 
 这不是 1.12.2 版的字节码移植：原版 Tweakeroo 依赖 56 个 Mixin 和 MaLiLib 300+ 个类，1.8.9 的内部 API 完全不同。大部分功能用 Forge 1.8.9 公开 API（事件 + 反射 + 包装 MovementInput）重写；少数必须注入内部逻辑的功能（灵活放置、After Clicker、破坏网格、渲染帧精准放置）改用 **Mixin** 实现，由随附的补丁版 MixinBooter 前置提供 Mixin 引擎。两个 jar 都是纯客户端模组，服务器不需要安装。
 
-**当前版本：v2.1.0**
+**当前版本：v2.1.1**
 
 ## 安装
 
 1. 安装 Minecraft Java **1.8.9** + **Forge 1.8.9**（开发与测试用 `11.15.1.2318`）。
-2. 把三个 jar 一起放进 `.minecraft/mods/`：`!mixinbooter-8.9-nomod.jar`（Mixin 前置，**必须用这个补丁版**，官方原版会报 spongeforge 依赖错误）、`malilib189-1.8.9-2.1.0.jar`、`tweakeroo189-1.8.9-2.1.0.jar`。后两个是本体，`tweakeroo189` 依赖 `malilib189`。前置只是提供 Mixin 引擎，不装它 Mixin 功能不生效。
+2. 把三个 jar 一起放进 `.minecraft/mods/`：`!mixinbooter-8.9-nomod.jar`（Mixin 前置，**必须用这个补丁版**，官方原版会报 spongeforge 依赖错误）、`malilib189-1.8.9-2.1.1.jar`、`tweakeroo189-1.8.9-2.1.1.jar`。后两个是本体，`tweakeroo189` 依赖 `malilib189`。前置只是提供 Mixin 引擎，不装它 Mixin 功能不生效。**升级到 2.1.1 时三个 jar 都要换成最新版**——2.1.0 的前置在真实启动器上会因缺少 fastutil 而启动崩溃，2.1.1 已修复。
 3. 启动游戏，按 **右 Shift** 打开配置面板（也可用 **X + C** 或 **F7**）。
 4. 面板里：点左侧按钮开关功能，点旁边的热键按钮给该开关绑定切换键，右侧用 `+` / `-` 调数值；鼠标悬停可看每项说明。
 5. 全局热键（打开配置、缩放、吸附、整行交换、切换灵魂出窍、按住搭桥、按住精准放置、按住灵活放置）在原版「控制」设置里改。
@@ -72,7 +72,7 @@
 ## 已知限制
 
 - **功能范围**：大多数功能用 Forge 1.8.9 公开 API（含少量反射）实现；灵活放置、After Clicker、破坏网格和渲染帧精准放置用 Mixin 实现（需前置 jar，见安装步骤）。仍未实现：命令方块 / 结构方块 tweak、潜影盒预览（1.8.9 无此物品）等。
-- **Mixin 前置**：`!mixinbooter-8.9-nomod.jar` 是基于 MixinBooter 8.9 的补丁版（去掉了在 1.8.9 上错误的 spongeforge 依赖声明）。必须放在 mods 目录，否则 Mixin 功能不生效；官方原版 MixinBooter 在此版本会启动失败。三个 Mixin（EntityRenderer / Minecraft / PlayerControllerMP）的 refmap 已按 1.8.9 的SRG 名生成并随 jar 分发。
+- **Mixin 前置**：`!mixinbooter-8.9-nomod.jar` 是基于 MixinBooter 8.9 的补丁版，改了三处：去掉 1.8.9 上错误的 spongeforge 依赖声明、把 coremod 初始化时对 fastutil `ObjectOpenHashSet` 的依赖换成等价的 `java.util.HashSet`（2.1.0 的前置在真实启动器上因 coremod 阶段 fastutil 未入 classpath 而报 `NoClassDefFoundError` 启动崩溃，2.1.1 已修复）、coremod 只做引导不注册为 mod。必须放在 mods 目录，否则 Mixin 功能不生效；官方原版 MixinBooter 在此版本会启动失败。三个 Mixin（EntityRenderer / Minecraft / PlayerControllerMP）的 refmap 已按 1.8.9 的 SRG 名生成并随 jar 分发。
 - **渲染 / 粒子开关**：关闭所有粒子通过每 tick 清空粒子层；关闭破坏粒子只移除挖方块碎屑；关闭实体渲染 / 掉落方块渲染通过替换 `RenderManager` 的渲染器为空渲染器实现（Forge 1.8.9 的 RenderLivingEvent / RenderPlayerEvent 不可取消，无法用事件取消，故采用渲染器替换），关闭或退出世界时精确还原原渲染器；传送门不关 GUI 通过维度变化检测 + `GuiOpenEvent` 拦截实现。**这些开关默认全部关闭**，逐项开启即可；渲染器替换类开关开启后其他 mod 若也动态改渲染器可能互相影响。
 - **精准放置**：按住热键时，准星在方块面上的落点决定放置朝向——瞄准边缘即可让方块贴到相邻面，方便控制活塞 / 观察者 / 发射器 / 楼梯的朝向，无需真的绕到那一侧。开关 + 热键都需在配置 / 控制里启用；边缘阈值默认 0（只要偏离中心就换面），可调大以保留中心区域。它通过改写射线命中面并把新面写进放置包，服务器按同一面放置，无客户端伪造方块。
 - **背包类功能**：自动补货会记住上次手持的物品、只补同类，多人服通过正规窗口点击（C0E 包）同步服务器，仅在没有打开任何容器、手持为空时触发一次；低耐久替换、整行交换仍只改客户端背包，远程服务器以自己的数据为准，下次容器同步会纠正，单机 / LAN 完整生效。
