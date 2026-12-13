@@ -39,24 +39,35 @@ public final class BridgeAssist
 
     private BridgeAssist() {}
 
-    public static void onClientTick(Minecraft mc)
+    /**
+     * Whether bridging is currently being requested. Used both by the tick
+     * handler (to place blocks) and by the Minecraft right-click Mixin (to
+     * suppress the vanilla placement so a held right button cannot place two
+     * blocks per interval). Keeping both on the same predicate means "hold
+     * right click + walk forward" works even with fast right click enabled.
+     */
+    public static boolean isActive(Minecraft mc)
     {
-        if (cooldown > 0) { cooldown--; return; }
-        if (!FeatureToggle.TWEAK_BRIDGE_ASSIST.isEnabled()) return;
-
-        EntityPlayerSP player = mc.thePlayer;
-        WorldClient world = mc.theWorld;
-        if (player == null || world == null || mc.currentScreen != null || !player.onGround) return;
+        if (!FeatureToggle.TWEAK_BRIDGE_ASSIST.isEnabled()) return false;
+        if (mc.thePlayer == null || mc.theWorld == null || mc.currentScreen != null) return false;
 
         int key = Hotkeys.BRIDGE_ASSIST.getKeyCode();
         boolean byHotkey = key != 0 && Keyboard.isKeyDown(key);
-        // Bedrock-like: hold use item while walking forward. Disabled when
-        // fast right click is on, otherwise vanilla rightClickMouse() would
-        // fire every tick on top of our own placement (packet storm).
-        boolean byUseItem = !FeatureToggle.TWEAK_FAST_RIGHT_CLICK.isEnabled()
-                && mc.gameSettings.keyBindUseItem.isKeyDown()
+        boolean byUseItem = mc.gameSettings.keyBindUseItem.isKeyDown()
                 && mc.gameSettings.keyBindForward.isKeyDown();
-        if (!byHotkey && !byUseItem) return;
+        return byHotkey || byUseItem;
+    }
+
+    public static void onClientTick(Minecraft mc)
+    {
+        if (cooldown > 0) { cooldown--; return; }
+        if (!isActive(mc)) return;
+
+        EntityPlayerSP player = mc.thePlayer;
+        WorldClient world = mc.theWorld;
+        // No onGround requirement: the moment a player steps off the edge is
+        // exactly when the next bridge block is needed. The air/neighbour
+        // checks below already prevent placing anywhere unsupported.
 
         ItemStack stack = getPlaceable(mc, player);
         if (stack == null) return;

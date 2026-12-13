@@ -1,6 +1,7 @@
 package fi.dy.masa.tweakeroo.mixin;
 
 import net.minecraft.client.Minecraft;
+import fi.dy.masa.tweakeroo.tweaks.BridgeAssist;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -25,6 +26,15 @@ public abstract class MixinMinecraft
 
     @Invoker("rightClickMouse")
     public abstract void invokeRightClickMouse();
+
+    // While bridging is active, suppress the vanilla right-click so holding
+    // the use button doesn't fire a second, unrelated placement every tick.
+    // BridgeAssist places the bridge block itself at the right position.
+    @Inject(method = "rightClickMouse()V", at = @At("HEAD"), cancellable = true)
+    private void onRightClickMouseHead(CallbackInfo ci)
+    {
+        if (BridgeAssist.isActive((Minecraft) (Object) this)) ci.cancel();
+    }
 
     @Inject(method = "runTick()V", at = @At("TAIL"))
     private void onRunTickTail(CallbackInfo ci)
