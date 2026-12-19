@@ -1,0 +1,13 @@
+{
+  "package": "com.example.examplemod.mixins",
+  "mixins": [
+    "MixinLocalPlayer",
+    "MixinGameMode",
+    "MixinMinecraftClick",
+    "MixinGameModeDestroy",
+    "MixinEntityRender",
+    "MixinParticle",
+    "MixinDestroyParticle",
+    "MixinFallingItemRender"
+  ]
+}
