@@ -33,6 +33,7 @@ public enum FeatureToggle
     TWEAK_PLACEMENT_LIMIT  ("tweakPlacementLimit",      "放置数量限制",        "放置", false, "一次按住右键最多放置设定数量的方块"),
     TWEAK_PLACEMENT_RESTRICTION("tweakPlacementRestriction", "同层放置限制",  "放置", false, "只允许在与第一次点击相同的高度放置"),
     TWEAK_BRIDGE_ASSIST    ("tweakBridgeAssist",         "搭桥辅助",            "放置", false, "按住右键前进或专用热键，自动在前方脚下铺方块（类似基岩版；公共服可能被判作弊）"),
+    TWEAK_REVERSE_BRIDGING ("tweakReverseBridging",      "反向搭桥",            "放置", false, "需同时开启搭桥辅助：视角朝前，方块往身后铺，按住右键后退(S)即可边退边搭；热键触发则仍按身后方向铺"),
     TWEAK_DURABILITY_WARNING("tweakDurabilityWarning",  "耐久警告",            "提示", false, "手持装备快坏时聊天栏提醒一次"),
     TWEAK_HUD_EXTRA        ("tweakHudExtra",             "HUD 扩展信息",        "视角", false, "显示 FPS、游戏时间、生物群系与手持耐久"),
     TWEAK_CHAT_TIMESTAMP   ("tweakChatTimestamp",        "聊天时间戳",          "提示", false, "聊天消息前加上 HH:MM 时间"),

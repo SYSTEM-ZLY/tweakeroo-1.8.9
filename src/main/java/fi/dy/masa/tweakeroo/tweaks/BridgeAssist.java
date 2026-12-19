@@ -53,8 +53,12 @@ public final class BridgeAssist
 
         int key = Hotkeys.BRIDGE_ASSIST.getKeyCode();
         boolean byHotkey = key != 0 && Keyboard.isKeyDown(key);
-        boolean byUseItem = mc.gameSettings.keyBindUseItem.isKeyDown()
-                && mc.gameSettings.keyBindForward.isKeyDown();
+        // Reverse mode: place behind the player while walking backwards, so
+        // use the back key (S) instead of forward (W).
+        boolean reverse = FeatureToggle.TWEAK_REVERSE_BRIDGING.isEnabled();
+        boolean moveKey = reverse ? mc.gameSettings.keyBindBack.isKeyDown()
+                                  : mc.gameSettings.keyBindForward.isKeyDown();
+        boolean byUseItem = mc.gameSettings.keyBindUseItem.isKeyDown() && moveKey;
         return byHotkey || byUseItem;
     }
 
@@ -76,6 +80,13 @@ public final class BridgeAssist
         double rad = Math.toRadians(player.rotationYaw);
         double fx = -Math.sin(rad);
         double fz = Math.cos(rad);
+        // Reverse bridging: keep the view direction (yaw) but place the block
+        // behind the player by flipping the horizontal direction vector.
+        if (FeatureToggle.TWEAK_REVERSE_BRIDGING.isEnabled())
+        {
+            fx = -fx;
+            fz = -fz;
+        }
         int tx = (int) Math.floor(player.posX + fx * 0.8D);
         int tz = (int) Math.floor(player.posZ + fz * 0.8D);
         int ty = (int) Math.floor(player.posY) - 1;
